@@ -813,6 +813,8 @@ p { margin: 0; }
   display: flex;
   flex-direction: column;
   gap: 22px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .lesson-section {
@@ -820,6 +822,8 @@ p { margin: 0; }
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 26px;
+  min-width: 0;
+  max-width: 100%;
 }
 .lesson-section h2 {
   font-size: 1.32rem;
@@ -906,6 +910,8 @@ p { margin: 0; }
 
 .key-table-wrap {
   overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
   margin-top: 12px;
 }
 .data-table {
@@ -1446,7 +1452,7 @@ p { margin: 0; }
   top: var(--nav-height);
   right: 0;
   bottom: 0;
-  width: min(420px, 100vw);
+  width: min(420px, 100%);
   background: var(--bg-elevated);
   border-left: 1px solid var(--border-medium);
   z-index: 130;
@@ -1583,36 +1589,40 @@ p { margin: 0; }
 
 /* Responsive Breakpoints */
 @media (max-width: 1120px) {
-  .hero-shell { grid-template-columns: 1fr; }
+  .hero-shell { grid-template-columns: minmax(0, 1fr); }
   .stage-3d-card { height: 420px; }
   .domain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rooms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .labs-layout { grid-template-columns: 1fr; }
+  .labs-layout { grid-template-columns: minmax(0, 1fr); }
   .lab-list-panel { max-height: 220px; }
-  .ai-studio-layout { grid-template-columns: 1fr; }
+  .ai-studio-layout { grid-template-columns: minmax(0, 1fr); }
   .chat-card { height: 520px; }
 }
 
 @media (max-width: 900px) {
   .nav-links { display: none; }
   .mobile-menu-btn { display: inline-flex; }
-  .reader-layout { grid-template-columns: 1fr; }
+  .reader-layout { grid-template-columns: minmax(0, 1fr); }
   .reader-sidebar { position: static; }
-  .lab-top-grid { grid-template-columns: 1fr; }
-  .commands-grid { grid-template-columns: 1fr; }
-  .feature-strip { grid-template-columns: 1fr; }
-  .two-col-grid, .three-col-grid { grid-template-columns: 1fr; }
-  .tool-two-col { grid-template-columns: 1fr; }
+  .lab-top-grid { grid-template-columns: minmax(0, 1fr); }
+  .commands-grid { grid-template-columns: minmax(0, 1fr); }
+  .feature-strip { grid-template-columns: minmax(0, 1fr); }
+  .two-col-grid, .three-col-grid { grid-template-columns: minmax(0, 1fr); }
+  .tool-two-col { grid-template-columns: minmax(0, 1fr); }
   .result-kv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .badge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 580px) {
   .hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .domain-grid, .rooms-grid { grid-template-columns: 1fr; }
+  .domain-grid, .rooms-grid { grid-template-columns: minmax(0, 1fr); }
   .stage-3d-inspector { flex-direction: column; align-items: flex-start; }
   .xp-pill .streak-label { display: none; }
-  .result-kv-grid { grid-template-columns: 1fr; }
+  .result-kv-grid { grid-template-columns: minmax(0, 1fr); }
+  .lesson-section { padding: 18px; }
+  .data-table { min-width: 480px; }
+  .terminal-input-row { flex-direction: column; align-items: stretch; gap: 4px; }
+  .terminal-input { width: 100%; }
   .fab-ai span { display: none; }
   .fab-ai { padding: 14px; }
   .site-footer { padding: 24px 20px 88px; }
