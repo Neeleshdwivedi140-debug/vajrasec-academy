@@ -17,7 +17,7 @@ import {
   exportStateJson,
   importStateJson,
 } from './utils/store.js';
-import { escapeHtml, renderSafeMarkdown, downloadTextFile } from './utils/security.js';
+import { escapeHtml, formatInlineSafe, renderSafeMarkdown, downloadTextFile } from './utils/security.js';
 import { icon } from './utils/icons.js';
 import { mountCyberCoreScene } from './three/cyberCoreScene.js';
 import { mountLabTopologyScene } from './three/labTopologyScene.js';
@@ -178,6 +178,8 @@ function navigate(route, opts = {}) {
     terminalSession = null;
   }
   document.querySelector('#mobile-nav-sheet').classList.remove('open');
+  const fabEl = document.querySelector('#fab-vajra-ai');
+  if (fabEl) fabEl.classList.toggle('hidden', route === 'ai');
   updateTopBar();
   window.scrollTo({ top: 0, behavior: 'instant' });
 
@@ -529,8 +531,8 @@ function renderRoomReader(roomId) {
                     </table></div>`
                   : ''
               }
-              ${sec.defense ? `<div class="callout-defense"><strong>Blue Team / Defense Mitigation:</strong> ${escapeHtml(sec.defense)}</div>` : ''}
-              ${sec.warning ? `<div class="callout-warning"><strong>Safety & Legal Note:</strong> ${escapeHtml(sec.warning)}</div>` : ''}
+              ${sec.defense ? `<div class="callout-defense"><strong>Blue Team / Defense Mitigation:</strong> ${formatInlineSafe(sec.defense)}</div>` : ''}
+              ${sec.warning ? `<div class="callout-warning"><strong>Safety & Legal Note:</strong> ${formatInlineSafe(sec.warning)}</div>` : ''}
             </section>`
             )
             .join('')}
@@ -642,9 +644,9 @@ function renderLabsView() {
                 <h2 style="font-size:1.18rem;">${escapeHtml(lab.title)}</h2>
                 <span class="tag ${solved ? 'tag-emerald' : 'tag-amber'}">${solved ? 'FLAG CAPTURED' : `${lab.xp} XP`}</span>
               </div>
-              <p style="font-size:0.86rem;color:var(--text-secondary);">${escapeHtml(lab.brief)}</p>
+              <p style="font-size:0.86rem;color:var(--text-secondary);">${formatInlineSafe(lab.brief)}</p>
               <ul class="md-ul" style="margin:2px 0;padding-left:18px;font-size:0.82rem;color:var(--text-secondary);">
-                ${lab.objectives.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}
+                ${lab.objectives.map((o) => `<li>${formatInlineSafe(o)}</li>`).join('')}
               </ul>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:auto;">
                 <button id="reveal-hint-btn" class="btn btn-ghost btn-xs">${icon('helpCircle', 13)} Reveal Hint (${shownHints}/${lab.hints.length})</button>
@@ -652,7 +654,7 @@ function renderLabsView() {
               </div>
               ${
                 shownHints > 0
-                  ? `<div class="hint-list">${lab.hints.slice(0, shownHints).map((h, i) => `<div class="hint-item"><strong>Hint ${i + 1}:</strong> ${escapeHtml(h)}</div>`).join('')}</div>`
+                  ? `<div class="hint-list">${lab.hints.slice(0, shownHints).map((h, i) => `<div class="hint-item"><strong>Hint ${i + 1}:</strong> ${formatInlineSafe(h)}</div>`).join('')}</div>`
                   : ''
               }
             </div>
@@ -881,7 +883,7 @@ function renderCommandsView() {
                 ${c.flags.map(([fl, d]) => `<div class="cmd-flag-row"><code>${escapeHtml(fl)}</code><span>${escapeHtml(d)}</span></div>`).join('')}
               </div>
               <div class="callout-defense" style="margin-top:auto;padding:10px 12px;font-size:0.8rem;">
-                <strong>Blue Team Note:</strong> ${escapeHtml(c.defense)}
+                <strong>Blue Team Note:</strong> ${formatInlineSafe(c.defense)}
               </div>
             </article>`;
           })

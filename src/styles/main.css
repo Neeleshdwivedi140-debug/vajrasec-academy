@@ -1533,7 +1533,12 @@ p { margin: 0; }
 .site-footer {
   border-top: 1px solid var(--border-subtle);
   background: rgba(5, 8, 11, 0.75);
-  padding: 28px 20px;
+  padding: 28px 180px 32px 20px;
+}
+.fab-ai.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
 }
 .footer-inner {
   max-width: var(--max-width);
@@ -1610,6 +1615,7 @@ p { margin: 0; }
   .result-kv-grid { grid-template-columns: 1fr; }
   .fab-ai span { display: none; }
   .fab-ai { padding: 14px; }
+  .site-footer { padding: 24px 20px 88px; }
 }
 
 @media print {

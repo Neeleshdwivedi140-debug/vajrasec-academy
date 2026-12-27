@@ -46,6 +46,13 @@ export function safeJsonParse(raw, fallback = null) {
  * Safely renders a small markdown subset (code blocks, inline code, bold, lists, headings)
  * by escaping ALL HTML first so XSS payloads can never execute.
  */
+export function formatInlineSafe(rawText) {
+  return escapeHtml(rawText)
+    .replace(/&#96;((?:(?!&#96;)[\s\S])+)&#96;/g, '<code class="inline-code">$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+}
+
 export function renderSafeMarkdown(text) {
   if (!text) return '';
   const codeBlocks = [];
@@ -61,7 +68,7 @@ export function renderSafeMarkdown(text) {
 
   const formatInline = (line) =>
     line
-      .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>')
+      .replace(/&#96;((?:(?!&#96;)[\s\S])+)&#96;/g, '<code class="inline-code">$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>');
 
