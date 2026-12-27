@@ -6,6 +6,14 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: false,
     chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/three')) return 'three-vendor';
+          if (id.includes('node_modules/lucide')) return 'lucide-vendor';
+        },
+      },
+    },
   },
   server: {
     port: 5173,
