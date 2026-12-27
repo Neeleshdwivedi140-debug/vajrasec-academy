@@ -1,0 +1,615 @@
+/**
+ * VajraSec Academy — Complete Cybersecurity Command Encyclopedia
+ * Covers Recon, Web, Exploitation/Shells, Linux, Windows/AD, Crypto, Forensics & Defense
+ * Strictly educational & authorized lab usage only.
+ */
+
+export const COMMAND_CATEGORIES = [
+  'All',
+  'Recon & OSINT',
+  'Web Testing',
+  'Linux & PrivEsc',
+  'Networking & Defense',
+  'Windows & AD',
+  'Crypto & Passwords',
+  'Forensics & DFIR',
+];
+
+export const COMMAND_BUILDER_PRESETS = {
+  nmap: {
+    base: 'nmap',
+    target: '10.10.14.20',
+    flags: [
+      { flag: '-sV', desc: 'Service/version detection', on: true },
+      { flag: '-sC', desc: 'Default safe NSE scripts', on: true },
+      { flag: '-p-', desc: 'Scan all 65,535 TCP ports', on: false },
+      { flag: '-Pn', desc: 'Skip ping host discovery', on: false },
+      { flag: '-sS', desc: 'TCP SYN stealth scan (requires root)', on: false },
+      { flag: '-O', desc: 'OS fingerprinting', on: false },
+      { flag: '-T4', desc: 'Faster lab timing template', on: false },
+      { flag: '-oN scan.txt', desc: 'Save normal text output', on: false },
+    ],
+  },
+  gobuster: {
+    base: 'gobuster dir',
+    target: '-u http://10.10.14.20',
+    flags: [
+      { flag: '-w /usr/share/wordlists/dirb/common.txt', desc: 'Wordlist path', on: true },
+      { flag: '-x php,txt,bak', desc: 'Check extra file extensions', on: true },
+      { flag: '-t 40', desc: '40 concurrent threads', on: false },
+      { flag: '-k', desc: 'Ignore self-signed TLS certs', on: false },
+      { flag: '-o gobuster.out', desc: 'Save discovered paths', on: false },
+    ],
+  },
+  curl: {
+    base: 'curl',
+    target: 'http://10.10.14.20/api/status',
+    flags: [
+      { flag: '-i', desc: 'Include response headers in output', on: true },
+      { flag: '-I', desc: 'HEAD request (headers only)', on: false },
+      { flag: '-L', desc: 'Follow HTTP redirects', on: false },
+      { flag: '-k', desc: 'Skip TLS verification (lab only)', on: false },
+      { flag: '-H "Authorization: Bearer TOKEN"', desc: 'Send auth header', on: false },
+      { flag: '-v', desc: 'Verbose TLS/HTTP trace', on: false },
+    ],
+  },
+  tcpdump: {
+    base: 'sudo tcpdump',
+    target: "'tcp port 443'",
+    flags: [
+      { flag: '-i eth0', desc: 'Capture on eth0 interface', on: true },
+      { flag: '-nn', desc: 'Do not resolve hostnames or ports', on: true },
+      { flag: '-c 50', desc: 'Stop after 50 packets', on: false },
+      { flag: '-w capture.pcap', desc: 'Save PCAP for Wireshark', on: false },
+      { flag: '-X', desc: 'Print hex + ASCII payload', on: false },
+    ],
+  },
+};
+
+export const COMMANDS_DATA = [
+  // Recon & OSINT
+  {
+    name: 'nmap',
+    category: 'Recon & OSINT',
+    summary: 'Industry-standard network discovery, port scanning, and service version detection scanner.',
+    syntax: 'nmap -sV -sC -p 22,80,443 10.10.14.20',
+    flags: [
+      ['-sS / -sT', 'TCP SYN scan (root) / full TCP connect scan'],
+      ['-sU', 'UDP port scan (DNS 53, SNMP 161, NTP 123)'],
+      ['-sV / -sC', 'Detect service versions / run safe default NSE scripts'],
+      ['-p- / -p 80,443', 'Scan all 65,535 ports / specific port list'],
+      ['-oA prefix', 'Save scan results in normal, XML, and grepable formats'],
+    ],
+    defense: 'IDS rules (Snort/Suricata) alert on rapid SYN bursts across sequential ports; restrict exposure via firewall allowlists.',
+  },
+  {
+    name: 'rustscan',
+    category: 'Recon & OSINT',
+    summary: 'Blazing-fast async port scanner written in Rust that pipes open ports directly into Nmap.',
+    syntax: 'rustscan -a 10.10.14.20 -- -sV -sC',
+    flags: [
+      ['-a TARGET', 'Target IP, CIDR, or hostname'],
+      ['-r 1-65535', 'Custom port range'],
+      ['--batch-size', 'Parallel sockets batch size'],
+    ],
+    defense: 'Rate-limit inbound connections per source IP using nftables/iptables or cloud security groups.',
+  },
+  {
+    name: 'dig',
+    category: 'Recon & OSINT',
+    summary: 'DNS lookup utility for querying A, MX, TXT, NS records, and testing zone transfers.',
+    syntax: 'dig @10.10.14.20 lab.vajrasec.local ANY',
+    flags: [
+      ['+short', 'Concise output with answers only'],
+      ['TXT / MX / NS', 'Query specific DNS record types'],
+      ['axfr', 'Request DNS zone transfer (should be blocked!)'],
+    ],
+    defense: 'Restrict AXFR zone transfers strictly to authorized secondary nameserver IPs.',
+  },
+  {
+    name: 'whois',
+    category: 'Recon & OSINT',
+    summary: 'Queries domain registrar, nameservers, creation/expiry dates, and abuse contacts.',
+    syntax: 'whois example.org',
+    flags: [['-h host', 'Specify custom WHOIS server']],
+    defense: 'Enable WHOIS privacy redaction and monitor domain expiry to prevent hijacking.',
+  },
+  {
+    name: 'subfinder',
+    category: 'Recon & OSINT',
+    summary: 'Fast passive subdomain enumeration using certificate transparency and public sources.',
+    syntax: 'subfinder -d example.org -silent',
+    flags: [
+      ['-d', 'Target root domain'],
+      ['-o', 'Save discovered subdomains to file'],
+    ],
+    defense: 'Continuously audit internet-facing subdomains and decommission dangling CNAMEs (subdomain takeover risk).',
+  },
+  {
+    name: 'amass',
+    category: 'Recon & OSINT',
+    summary: 'Deep attack-surface mapping and ASN/subdomain correlation framework.',
+    syntax: 'amass enum -passive -d example.org',
+    flags: [
+      ['-passive', 'Zero direct traffic to target infrastructure'],
+      ['-d', 'Target domain scope'],
+    ],
+    defense: 'Maintain an accurate asset inventory CMDB and monitor Certificate Transparency logs for unauthorized certs.',
+  },
+  {
+    name: 'whatweb',
+    category: 'Recon & OSINT',
+    summary: 'Identifies web technologies, CMS versions, frameworks, and HTTP server headers.',
+    syntax: 'whatweb http://10.10.14.20',
+    flags: [['-a 3', 'Aggression level (1 stealthy → 3 thorough)']],
+    defense: 'Suppress verbose version banners (`server_tokens off;`, remove `X-Powered-By`).',
+  },
+  {
+    name: 'smbclient',
+    category: 'Recon & OSINT',
+    summary: 'FTP-like client to list and inspect authorized Windows/Samba SMB shares.',
+    syntax: 'smbclient -L //10.10.14.20 -N',
+    flags: [
+      ['-L', 'List available shares on server'],
+      ['-N', 'No password (tests anonymous guest access)'],
+      ['-U user', 'Authenticate as specific user'],
+    ],
+    defense: 'Disable SMBv1, block anonymous/null sessions, and block TCP 445 at the internet perimeter.',
+  },
+
+  // Web Testing
+  {
+    name: 'curl',
+    category: 'Web Testing',
+    summary: 'Versatile HTTP/HTTPS CLI client for inspecting headers, APIs, redirects, and cookies.',
+    syntax: 'curl -i -s http://10.10.14.20/robots.txt',
+    flags: [
+      ['-i / -I', 'Show headers + body / headers only (HEAD)'],
+      ['-X POST -d', 'Send custom HTTP verb and request body'],
+      ['-H "Key: Val"', 'Attach custom HTTP headers (Auth, Cookie, Origin)'],
+      ['-L', 'Follow 3xx redirects'],
+    ],
+    defense: 'Enforce strict server-side auth & validation regardless of HTTP method or client headers.',
+  },
+  {
+    name: 'gobuster',
+    category: 'Web Testing',
+    summary: 'Fast Go-based brute-forcer for hidden web directories, DNS subdomains, and vhosts.',
+    syntax: 'gobuster dir -u http://10.10.14.20 -w common.txt -x php,txt',
+    flags: [
+      ['dir / dns / vhost', 'Mode selection'],
+      ['-w', 'Wordlist path'],
+      ['-x', 'Append extensions (php, bak, json, env)'],
+      ['-t', 'Concurrent thread count'],
+    ],
+    defense: 'Never rely on obscure URLs for security; remove `.git`/`.bak` files from webroot and rate-limit 404 bursts.',
+  },
+  {
+    name: 'ffuf',
+    category: 'Web Testing',
+    summary: 'Flexible web fuzzer for directories, parameters, headers, and vhosts using the FUZZ keyword.',
+    syntax: 'ffuf -u http://10.10.14.20/FUZZ -w wordlist.txt -mc 200,301,403',
+    flags: [
+      ['-mc / -fc', 'Match / filter HTTP status codes'],
+      ['-fs SIZE', 'Filter noise responses by byte size'],
+      ['-H "Host: FUZZ.lab"', 'Discover hidden virtual hosts'],
+    ],
+    defense: 'Deploy WAF anomaly scoring and return uniform 404 responses for unknown routes.',
+  },
+  {
+    name: 'nikto',
+    category: 'Web Testing',
+    summary: 'Classic web server scanner checking outdated software, dangerous defaults, and missing headers.',
+    syntax: 'nikto -h http://10.10.14.20',
+    flags: [
+      ['-h', 'Target URL or IP'],
+      ['-ssl', 'Force SSL mode'],
+    ],
+    defense: 'Nikto is noisy in access logs — alert on known scanner User-Agents and high request rates.',
+  },
+  {
+    name: 'sqlmap',
+    category: 'Web Testing',
+    summary: 'Automated SQL injection detection & verification tool (strictly for authorized labs/audits).',
+    syntax: 'sqlmap -u "http://10.10.14.20/item?id=1" --batch --dbs',
+    flags: [
+      ['-u / -r req.txt', 'Target URL or captured Burp HTTP request file'],
+      ['--batch', 'Use non-interactive default choices'],
+      ['--dbs / --tables', 'Enumerate databases / tables in lab'],
+    ],
+    defense: 'Prepared statements make SQLi impossible regardless of sqlmap sophistication.',
+  },
+  {
+    name: 'wpscan',
+    category: 'Web Testing',
+    summary: 'WordPress security scanner identifying vulnerable plugins, themes, and exposed users.',
+    syntax: 'wpscan --url https://lab.example --enumerate vp,u',
+    flags: [
+      ['--enumerate vp', 'Check vulnerable plugins'],
+      ['--enumerate u', 'Check user enumeration exposure'],
+    ],
+    defense: 'Keep WP core/plugins auto-updated, disable XML-RPC if unused, and enforce MFA on wp-admin.',
+  },
+  {
+    name: 'jwt_tool',
+    category: 'Web Testing',
+    summary: 'Inspects, validates, and audits JSON Web Tokens for alg:none, weak secrets, and claims.',
+    syntax: 'jwt_tool <JWT_TOKEN>',
+    flags: [
+      ['-X a', 'Test alg:none vulnerability'],
+      ['-C -d wordlist', 'Verify weak HMAC secret strength'],
+    ],
+    defense: 'Use asymmetric RS256/EdDSA signing with strict algorithm allowlists and short expirations.',
+  },
+
+  // Linux & PrivEsc
+  {
+    name: 'find',
+    category: 'Linux & PrivEsc',
+    summary: 'Searches Linux filesystems by permissions, SUID bit, owner, modification time, or name.',
+    syntax: 'find / -perm -4000 -type f 2>/dev/null',
+    flags: [
+      ['-perm -4000', 'Locate SUID root-privilege executables'],
+      ['-writable -type f', 'Find files writable by current user'],
+      ['-name "*.conf"', 'Search configuration files'],
+      ['2>/dev/null', 'Silence permission denied errors'],
+    ],
+    defense: 'Baseline approved SUID binaries and alert when unexpected SUID files appear via AIDE/FIM.',
+  },
+  {
+    name: 'sudo -l',
+    category: 'Linux & PrivEsc',
+    summary: 'Lists exact commands the current user is permitted to execute via sudo.',
+    syntax: 'sudo -l',
+    flags: [['-u user command', 'Run command as specified authorized user']],
+    defense: 'Follow strict least privilege in `/etc/sudoers`; avoid wildcards or interactive editors.',
+  },
+  {
+    name: 'getcap',
+    category: 'Linux & PrivEsc',
+    summary: 'Displays POSIX file capabilities assigned to executables on Linux.',
+    syntax: 'getcap -r / 2>/dev/null',
+    flags: [['-r /', 'Recursively inspect filesystem']],
+    defense: 'Audit binaries carrying `cap_setuid`, `cap_dac_override`, or `cap_sys_admin`.',
+  },
+  {
+    name: 'chmod / chown',
+    category: 'Linux & PrivEsc',
+    summary: 'Modifies file permission bits and user/group ownership.',
+    syntax: 'chmod 600 ~/.ssh/id_rsa && chown user:user app.conf',
+    flags: [
+      ['600', 'Owner rw- only (SSH private keys)'],
+      ['755', 'Owner rwx, group/others r-x (scripts/dirs)'],
+      ['-R', 'Apply recursively'],
+    ],
+    defense: 'Ensure sensitive configs (`.env`, private keys, backups) are never world-readable (`644`/`777`).',
+  },
+  {
+    name: 'grep / awk / sed',
+    category: 'Linux & PrivEsc',
+    summary: 'The Unix text-triage trinity for slicing logs, extracting IPs, and auditing configs.',
+    syntax: 'grep -rn "password" /etc/app/ | awk -F: \'{print $1}\'',
+    flags: [
+      ['grep -rnE', 'Recursive extended regex search with line numbers'],
+      ['awk \'{print $1}\'', 'Print whitespace-delimited field 1'],
+      ['sed -n \'1,20p\'', 'Print specific line ranges'],
+    ],
+    defense: 'Centralize logs off-host immediately so local file deletion cannot hide attacker traces.',
+  },
+  {
+    name: 'ss / netstat',
+    category: 'Linux & PrivEsc',
+    summary: 'Shows listening sockets, active TCP/UDP connections, and owning processes.',
+    syntax: 'ss -tulnp',
+    flags: [
+      ['-t / -u', 'TCP / UDP sockets'],
+      ['-l / -n / -p', 'Listening / numeric ports / process PID'],
+    ],
+    defense: 'Periodically audit unexpected listening ports bound to `0.0.0.0` instead of `127.0.0.1`.',
+  },
+  {
+    name: 'ps / systemctl / crontab',
+    category: 'Linux & PrivEsc',
+    summary: 'Inspects running processes, systemd services, and scheduled persistence jobs.',
+    syntax: 'ps aux | grep -v root && crontab -l',
+    flags: [
+      ['ps auxf', 'Full process tree view'],
+      ['systemctl list-units --type=service', 'Inspect active services'],
+      ['crontab -l', 'View current user scheduled jobs'],
+    ],
+    defense: 'Monitor `/etc/cron.*`, systemd unit drops, and unusual child processes spawned from web servers.',
+  },
+  {
+    name: 'ssh / scp',
+    category: 'Linux & PrivEsc',
+    summary: 'Encrypted remote shell, key-based authentication, file transfer, and port forwarding.',
+    syntax: 'ssh -i id_rsa -L 8080:127.0.0.1:8080 analyst@10.10.14.20',
+    flags: [
+      ['-i key', 'Authenticate using private key'],
+      ['-L local:dest:port', 'Local encrypted port tunnel'],
+      ['-D 1080', 'Dynamic SOCKS5 proxy tunnel'],
+    ],
+    defense: 'Disable password login (`PasswordAuthentication no`), disable root SSH, and enforce Fail2ban/MFA.',
+  },
+  {
+    name: 'linpeas',
+    category: 'Linux & PrivEsc',
+    summary: 'Automated Linux privilege escalation auditing script highlighting misconfigs & weak perms.',
+    syntax: './linpeas.sh | tee linpeas_report.txt',
+    flags: [['-q', 'Quiet fast check mode']],
+    defense: 'Defenders run the exact same audits proactively to close misconfigurations before attackers arrive.',
+  },
+  {
+    name: 'journalctl',
+    category: 'Linux & PrivEsc',
+    summary: 'Queries structured systemd logs for SSH brute force, sudo misuse, and service crashes.',
+    syntax: 'journalctl -u ssh -S "1 hour ago"',
+    flags: [
+      ['-u UNIT', 'Filter by service name'],
+      ['-S / -U', 'Since / Until timestamps'],
+      ['-f', 'Live tail log stream'],
+    ],
+    defense: 'Forward systemd journals securely to an immutable remote SIEM (Wazuh/ELK).',
+  },
+
+  // Networking & Defense
+  {
+    name: 'tcpdump',
+    category: 'Networking & Defense',
+    summary: 'Lightweight CLI packet capture tool for live network diagnostics and IR forensics.',
+    syntax: 'sudo tcpdump -i eth0 -nn port 80 or port 443 -w lab.pcap',
+    flags: [
+      ['-i', 'Network interface'],
+      ['-nn', 'Skip DNS & port name lookups (faster)'],
+      ['-w file.pcap', 'Write packet capture for Wireshark'],
+      ['-r file.pcap', 'Read an existing PCAP'],
+    ],
+    defense: 'Use BPF filters to quickly capture anomalous outbound C2 spikes during incident containment.',
+  },
+  {
+    name: 'tshark',
+    category: 'Networking & Defense',
+    summary: 'Terminal counterpart of Wireshark supporting full display filters and field extraction.',
+    syntax: 'tshark -r capture.pcap -Y "http.request" -T fields -e ip.src -e http.host',
+    flags: [
+      ['-Y FILTER', 'Wireshark display filter'],
+      ['-T fields -e', 'Export structured fields as TSV'],
+    ],
+    defense: 'Ideal for scripting automated PCAP triage across DNS queries, TLS SNI, and HTTP URIs.',
+  },
+  {
+    name: 'ufw / iptables',
+    category: 'Networking & Defense',
+    summary: 'Linux host-based firewall tools implementing default-deny packet filtering.',
+    syntax: 'sudo ufw default deny incoming && sudo ufw allow 22/tcp',
+    flags: [
+      ['status verbose', 'Inspect active firewall rules'],
+      ['limit 22/tcp', 'Auto rate-limit SSH brute-force attempts'],
+    ],
+    defense: 'Apply default-deny inbound policies and expose strictly required management ports via VPN.',
+  },
+  {
+    name: 'nc (netcat)',
+    category: 'Networking & Defense',
+    summary: 'Network Swiss Army knife for TCP/UDP debugging, banner grabbing, and connectivity tests.',
+    syntax: 'nc -nv 10.10.14.20 80',
+    flags: [
+      ['-l -p PORT', 'Listen on local port (lab test)'],
+      ['-n -v', 'Numeric IP only, verbose output'],
+      ['-z', 'Zero-I/O port connectivity probe'],
+    ],
+    defense: 'Remove netcat from production containers and alert on unexpected outbound interactive shells.',
+  },
+  {
+    name: 'yara',
+    category: 'Networking & Defense',
+    summary: 'Pattern-matching engine used by Blue Teams to classify malware files and memory dumps.',
+    syntax: 'yara -r rules/malware.yar /suspicious_dir/',
+    flags: [
+      ['-r', 'Recursively scan directories'],
+      ['-s', 'Print matching string offsets'],
+    ],
+    defense: 'Integrate YARA scanning into email gateways, CI upload buckets, and IR triage pipelines.',
+  },
+  {
+    name: 'auditctl',
+    category: 'Networking & Defense',
+    summary: 'Configures Linux kernel auditd rules to record sensitive file and syscall events.',
+    syntax: 'sudo auditctl -w /etc/passwd -p wa -k identity_changes',
+    flags: [
+      ['-w path', 'Watch target file/dir'],
+      ['-p wa', 'Alert on write or attribute changes'],
+      ['-k key', 'Assign searchable tag'],
+    ],
+    defense: 'Ship auditd events with tags like `identity_changes` or `sudoers_mod` directly to your SIEM.',
+  },
+
+  // Windows & AD
+  {
+    name: 'whoami /all',
+    category: 'Windows & AD',
+    summary: 'Prints current Windows user SID, group memberships, and enabled token privileges.',
+    syntax: 'whoami /all',
+    flags: [
+      ['/priv', 'Check token privileges (e.g., SeImpersonatePrivilege)'],
+      ['/groups', 'Check local/domain Admin group memberships'],
+    ],
+    defense: 'Strip unnecessary privileges from service accounts via Group Policy.',
+  },
+  {
+    name: 'icacls',
+    category: 'Windows & AD',
+    summary: 'Inspects and hardens NTFS discretionary access control lists (ACLs) on Windows.',
+    syntax: 'icacls "C:\\Program Files\\MyApp\\service.exe"',
+    flags: [['/grant / /remove', 'Modify explicit NTFS permissions']],
+    defense: 'Ensure low-privileged users cannot overwrite service executables, DLLs, or startup scripts.',
+  },
+  {
+    name: 'powershell',
+    category: 'Windows & AD',
+    summary: 'Powerful Windows administration and security automation shell built on .NET.',
+    syntax: 'Get-WinEvent -FilterHashtable @{LogName="Security";ID=4625} -MaxEvents 10',
+    flags: [
+      ['Get-NetTCPConnection', 'List active sockets'],
+      ['Get-Service', 'Audit running services & accounts'],
+      ['Test-NetConnection', 'Verify TCP port reachability'],
+    ],
+    defense: 'Enable Script Block Logging (4104), Module Logging, AMSI, and Constrained Language Mode.',
+  },
+  {
+    name: 'net user / schtasks',
+    category: 'Windows & AD',
+    summary: 'Inspects Windows accounts, domain groups, and scheduled task persistence.',
+    syntax: 'net user /domain && schtasks /query /fo LIST',
+    flags: [
+      ['net localgroup administrators', 'Check privileged local group'],
+      ['schtasks /query', 'Audit all scheduled tasks'],
+    ],
+    defense: 'Monitor Event IDs 4720 (user created), 4732 (added to admin group), and 4698 (task created).',
+  },
+  {
+    name: 'reg query',
+    category: 'Windows & AD',
+    summary: 'Queries Windows Registry hives for autostart persistence, policies, and configs.',
+    syntax: 'reg query "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run"',
+    flags: [['/s', 'Recursive subkey query']],
+    defense: 'Sysmon Event IDs 12/13/14 capture registry persistence modifications in real time.',
+  },
+  {
+    name: 'bloodhound-python',
+    category: 'Windows & AD',
+    summary: 'Collects Active Directory ACL/trust graphs to reveal hidden privilege escalation paths.',
+    syntax: 'bloodhound-python -u user -p pass -d lab.local -c All',
+    flags: [['-c All', 'Collect sessions, ACLs, trusts, groups']],
+    defense: 'Blue Teams run BloodHound/PingCastle defensively to prune excessive AD delegation & ACL paths.',
+  },
+  {
+    name: 'kerbrute',
+    category: 'Windows & AD',
+    summary: 'Tests Kerberos pre-authentication behavior in authorized Active Directory labs.',
+    syntax: 'kerbrute userenum -d lab.local --dc 10.10.14.10 users.txt',
+    flags: [['userenum', 'Validate usernames via KDC responses']],
+    defense: 'Monitor rapid Event ID 4768 spikes and enforce account lockout & pre-authentication.',
+  },
+
+  // Crypto & Passwords
+  {
+    name: 'openssl',
+    category: 'Crypto & Passwords',
+    summary: 'Core toolkit for TLS certificates, RSA/ECC keys, AES encryption, and hashing.',
+    syntax: 'openssl s_client -connect example.com:443 -brief',
+    flags: [
+      ['rand -base64 32', 'Generate cryptographically secure 256-bit secret'],
+      ['dgst -sha256 file', 'Compute SHA-256 digest'],
+      ['x509 -in cert.pem -text -noout', 'Inspect certificate details'],
+    ],
+    defense: 'Use `openssl rand` / OS CSPRNGs for all tokens, salts, and nonces — never `Math.random()`.',
+  },
+  {
+    name: 'sha256sum',
+    category: 'Crypto & Passwords',
+    summary: 'Computes and verifies SHA-256 integrity checksums for downloads and forensic images.',
+    syntax: 'sha256sum disk_image.dd',
+    flags: [['-c checksums.txt', 'Verify file integrity list']],
+    defense: 'Always verify published SHA-256 hashes and GPG signatures before deploying binaries.',
+  },
+  {
+    name: 'base64 / xxd',
+    category: 'Crypto & Passwords',
+    summary: 'Encodes/decodes Base64 strings and inspects raw binary hex dumps.',
+    syntax: 'echo "VmFqcmFTZWM=" | base64 -d && xxd -l 64 file.bin',
+    flags: [
+      ['base64 -d', 'Decode Base64 input'],
+      ['xxd -r', 'Convert hex dump back to raw binary'],
+    ],
+    defense: 'Remember: Base64 is obfuscation/encoding, NOT encryption. Detect encoded PowerShell commands in SIEM.',
+  },
+  {
+    name: 'john',
+    category: 'Crypto & Passwords',
+    summary: 'John the Ripper — offline password hash auditor verifying password policy strength.',
+    syntax: 'john --wordlist=rockyou.txt hashes.txt',
+    flags: [
+      ['--show', 'Display already cracked lab hashes'],
+      ['--format=raw-sha256', 'Specify hash format'],
+    ],
+    defense: 'Use Argon2id/bcrypt with high work factors, strong minimum lengths (14+ chars), and MFA.',
+  },
+  {
+    name: 'hashcat',
+    category: 'Crypto & Passwords',
+    summary: 'GPU-accelerated password hash auditing engine supporting 300+ hash algorithms.',
+    syntax: 'hashcat -m 1000 -a 0 ntlm.txt wordlist.txt',
+    flags: [
+      ['-m CODE', 'Hash mode (0=MD5, 1000=NTLM, 1400=SHA256, 3200=bcrypt, 16500=JWT)'],
+      ['-a 0 / -a 3', 'Dictionary attack / brute-force mask'],
+    ],
+    defense: 'Passphrases + Argon2id + breach-list blocking stop offline cracking attacks cold.',
+  },
+  {
+    name: 'hydra',
+    category: 'Crypto & Passwords',
+    summary: 'Online login resilience tester (strictly for owned labs verifying rate limits/lockouts).',
+    syntax: 'hydra -l admin -P top100.txt 10.10.14.20 http-post-form ...',
+    flags: [
+      ['-l / -L', 'Single username / username list'],
+      ['-t 4', 'Parallel tasks (throttle to avoid DoS)'],
+    ],
+    defense: 'Stop completely with MFA/Passkeys, exponential backoff, CAPTCHA, and account lockout policies.',
+  },
+
+  // Forensics & DFIR
+  {
+    name: 'strings / file',
+    category: 'Forensics & DFIR',
+    summary: 'Identifies true magic-byte file types and extracts readable ASCII/Unicode strings.',
+    syntax: 'file suspicious.bin && strings -n 6 suspicious.bin | head -n 40',
+    flags: [
+      ['-n 6', 'Minimum string length'],
+      ['-e l', 'Extract UTF-16LE Windows strings'],
+    ],
+    defense: 'Never trust file extensions alone when validating user uploads — check magic bytes.',
+  },
+  {
+    name: 'exiftool',
+    category: 'Forensics & DFIR',
+    summary: 'Reads or strips EXIF/XMP/GPS metadata embedded inside images, PDFs, and Office docs.',
+    syntax: 'exiftool -all= clean_photo.jpg',
+    flags: [
+      ['-all=', 'Strip all metadata for privacy before publishing'],
+      ['-a -u', 'Show duplicate & unknown tags'],
+    ],
+    defense: 'Automatically strip EXIF metadata from user-uploaded images to protect user GPS/device privacy.',
+  },
+  {
+    name: 'binwalk',
+    category: 'Forensics & DFIR',
+    summary: 'Scans firmware blobs and files to discover and carve hidden embedded filesystems/archives.',
+    syntax: 'binwalk -e firmware.bin',
+    flags: [['-e', 'Automatically extract detected embedded files']],
+    defense: 'Cryptographically sign firmware images and avoid embedding hardcoded secrets in IoT builds.',
+  },
+  {
+    name: 'steghide',
+    category: 'Forensics & DFIR',
+    summary: 'Embeds or extracts hidden data inside JPEG/BMP/WAV files (common CTF & DFIR task).',
+    syntax: 'steghide extract -sf image.jpg',
+    flags: [
+      ['info', 'Check if file appears to contain embedded payload'],
+      ['extract -sf', 'Extract stego file with passphrase'],
+    ],
+    defense: 'Monitor outbound high-entropy image transfers when DLP policies apply.',
+  },
+  {
+    name: 'volatility3',
+    category: 'Forensics & DFIR',
+    summary: 'Premier memory forensics framework inspecting RAM dumps for hidden processes & injections.',
+    syntax: 'vol -f memory.raw windows.pslist',
+    flags: [
+      ['windows.netscan', 'Show network sockets active at capture time'],
+      ['windows.malfind', 'Spot injected RWX memory regions'],
+      ['windows.cmdline', 'Recover executed process arguments'],
+    ],
+    defense: 'Rapid memory capture lets DFIR teams catch fileless malware that never touches disk.',
+  },
+];
